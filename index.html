@@ -384,10 +384,25 @@ https://timerex.net/i/murakami_8f31_3b09/daa2b74d/
   $$('.chapter').forEach(function (ch) {
     var h = $('.ch-h', ch);
     var where = h.dataset.num + '　' + h.dataset.title;
-    idx.push({ rank: 3, el: h, title: where, where: '章', text: norm(where), snip: '' });
-    $$('.sub-h', ch).forEach(function (s) {
-      var t = headText(s);
-      idx.push({ rank: 2, el: s, title: t, where: where, text: norm(t), snip: '' });
+    // 見出し単位で、その下の本文（表・囲み・文面など）ごと索引に入れる
+    var made = [], cur = { rank: 3, el: h, title: where, where: '章', parts: [where], body: [] };
+    idx.push(cur); made.push(cur);
+    Array.prototype.slice.call(ch.children).forEach(function (el) {
+      if (/^H[45]$/.test(el.tagName)) {
+        cur = { rank: el.classList.contains('sub-h') ? 2 : 2.2, el: el, title: headText(el), where: where, parts: [headText(el)], body: [] };
+        idx.push(cur); made.push(cur);
+        return;
+      }
+      if (el === h) return;
+      var c = el.classList;
+      if (c && (c.contains('pats') || c.contains('script'))) return;
+      cur.parts.push(el.textContent);
+      cur.body.push(clean(el.textContent));
+    });
+    made.forEach(function (it) {
+      it.text = norm(it.parts.join(' '));
+      it.snip = it.body.join('　').slice(0, 150);
+      delete it.parts; delete it.body;
     });
     $$('.pat', ch).forEach(function (p) {
       idx.push({ rank: 0, el: p, title: clean($('.q', p).textContent), where: where, text: norm(p.textContent), key: norm($('.q', p).textContent), snip: clean($('.a p', p).textContent) });
